@@ -118,36 +118,28 @@ module.exports.setUserAsAdmin = (req, res) => {
         .catch((error) => errorHandler(error, req, res));
 };
 
-// Password Update
 module.exports.updatePassword = (req, res) => {
-
     if (req.body.password.length < 8) {
         return res.status(400).send({
-            message: 'Password must be at least 8 characters long'
+            message: 'Password must be at least 8 characters long',
         });
     } else {
-
-        let updatedPassword = {
-            password: bcrypt.hashSync(req.body.password, 10)
-        }
+        const updatedPassword = {
+            password: bcrypt.hashSync(req.body.password, 10),
+        };
 
         return User.findByIdAndUpdate(req.user.id, updatedPassword)
-
-        .then(user => {
-            if (user) {
-
-                res.status(200).send({
-                    message: 'Password reset successfully'
-                });
-
-            } else {
-
-                res.status(404).send({
-                    message: 'User not found'
-                });
-
-            }
-        })
-        .catch(error => errorHandler(error, req, res));
+            .then((user) => {
+                if (user) {
+                    res.status(200).send({
+                        message: 'Password reset successfully',
+                    });
+                } else {
+                    res.status(404).send({
+                        message: 'User not found',
+                    });
+                }
+            })
+            .catch((error) => errorHandler(error, req, res));
     }
 };
