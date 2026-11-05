@@ -137,7 +137,7 @@ module.exports.updatePassword = (req, res) => {
             if (user) {
 
                 res.status(200).send({
-                    message: 'Password updated successfully'
+                    message: 'Password reset successfully'
                 });
 
             } else {
