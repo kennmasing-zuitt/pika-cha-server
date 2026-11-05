@@ -13,6 +13,6 @@ router.post('/check-email', userController.checkEmailExists);
 
 router.patch('/:id/set-as-admin', verify, verifyAdmin, userController.setUserAsAdmin);
 
-router.patch("/updatepassword", verify, userController.updatePassword);
+router.patch("/update-password", verify, userController.updatePassword);
 
 module.exports = router;
