@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
 const auth = require('../auth.js');
 const { errorHandler } = require('../auth');
 
@@ -86,4 +87,67 @@ module.exports.getProfile = (req, res) => {
             }
         })
         .catch((error) => errorHandler(error, req, res));
+};
+
+module.exports.setUserAsAdmin = (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(400).send({ message: 'Invalid user ID' });
+    }
+
+    return User.findById(req.params.id)
+        .then((user) => {
+            if (!user) {
+                return res.status(404).send({ message: 'User not found' });
+            }
+
+            if (user.isAdmin) {
+                user.password = '';
+                return res.status(200).send({ message: 'User is already an admin', user: user });
+            }
+
+            user.isAdmin = true;
+
+            return user.save().then((updatedUser) => {
+                updatedUser.password = '';
+                return res.status(200).send({
+                    message: 'User updated as admin successfully',
+                    user: updatedUser,
+                });
+            });
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
+
+// Password Update
+module.exports.updatePassword = (req, res) => {
+
+    if (req.body.password.length < 8) {
+        return res.status(400).send({
+            message: 'Password must be at least 8 characters long'
+        });
+    } else {
+
+        let updatedPassword = {
+            password: bcrypt.hashSync(req.body.password, 10)
+        }
+
+        return User.findByIdAndUpdate(req.user.id, updatedPassword)
+
+        .then(user => {
+            if (user) {
+
+                res.status(200).send({
+                    message: 'Password updated successfully'
+                });
+
+            } else {
+
+                res.status(404).send({
+                    message: 'User not found'
+                });
+
+            }
+        })
+        .catch(error => errorHandler(error, req, res));
+    }
 };
