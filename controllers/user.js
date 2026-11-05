@@ -119,13 +119,13 @@ module.exports.setUserAsAdmin = (req, res) => {
 };
 
 module.exports.updatePassword = (req, res) => {
-    if (req.body.password.length < 8) {
+    if (typeof req.body?.newPassword !== 'string' || req.body.newPassword.length < 8) {
         return res.status(400).send({
             message: 'Password must be at least 8 characters long',
         });
     } else {
         const updatedPassword = {
-            password: bcrypt.hashSync(req.body.password, 10),
+            password: bcrypt.hashSync(req.body.newPassword, 10),
         };
 
         return User.findByIdAndUpdate(req.user.id, updatedPassword)
