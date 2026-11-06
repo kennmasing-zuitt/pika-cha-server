@@ -6,4 +6,6 @@ const router = express.Router();
 
 router.get('/get-cart', verify, verifyNonAdmin, cartController.getUserCart);
 
+router.post('/add-to-cart', verify, verifyNonAdmin, cartController.addToCart);
+
 module.exports = router;
