@@ -13,15 +13,12 @@ module.exports.createAccessToken = (user) => {
 };
 
 module.exports.verify = (req, res, next) => {
-    console.log(req.headers.authorization);
     let token = req.headers.authorization;
 
     if (typeof token === 'undefined') {
         return res.status(401).send({ auth: 'Failed', message: 'No Token' });
     } else {
-        console.log(token);
         token = token.slice(7, token.length);
-        console.log(token);
 
         jwt.verify(token, process.env.JWT_SECRET_KEY, function (err, decodedToken) {
             if (err) {
@@ -30,9 +27,6 @@ module.exports.verify = (req, res, next) => {
                     message: err.message,
                 });
             } else {
-                console.log('Result from verify method');
-                console.log(decodedToken);
-
                 req.user = decodedToken;
                 next();
             }
@@ -41,9 +35,6 @@ module.exports.verify = (req, res, next) => {
 };
 
 module.exports.verifyAdmin = (req, res, next) => {
-    console.log('Result from verify admin method');
-    console.log(req.user);
-
     if (req.user.isAdmin) {
         next();
     } else {
