@@ -1,6 +1,12 @@
 const Product = require('../models/Product');
 const { errorHandler } = require('../auth');
 
+module.exports.getAllProducts = (req, res) => {
+    return Product.find({})
+        .then((products) => res.status(200).send(products))
+        .catch((error) => errorHandler(error, req, res));
+};
+
 module.exports.createProduct = (req, res) => {
     const newProduct = new Product({
         name: req.body?.name,
