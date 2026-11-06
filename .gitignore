@@ -5,3 +5,4 @@ coverage
 package-lock.json
 *.log
 .env
+passport.js
