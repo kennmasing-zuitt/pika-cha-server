@@ -10,4 +10,6 @@ router.get('/all', verify, verifyAdmin, productController.getAllProducts);
 
 router.get('/active', productController.getActiveProducts);
 
+router.get('/:productId', productController.getProduct);
+
 module.exports = router;
