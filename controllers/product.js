@@ -43,97 +43,72 @@ module.exports.createProduct = (req, res) => {
         .catch((error) => errorHandler(error, req, res));
 };
 
-// PRODUCT UPDATE
 module.exports.updateProduct = (req, res) => {
-
-    let updatedProduct = {
+    const updatedProduct = {
         name: req.body.name,
         description: req.body.description,
-        price: req.body.price
-    }
+        price: req.body.price,
+    };
 
     return Product.findByIdAndUpdate(req.params.productID, updatedProduct)
-    .then(product => {
-    
-        if (product) {
+        .then((product) => {
+            if (product) {
+                res.status(200).send({ success: true, message: 'Product updated successfully' });
+            } else {
+                res.status(404).send({ error: 'Product not found' });
+            }
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
 
-            res.status(200).send({ success: true, 
-                message: 'Product updated successfully' });
-
-        } else {
-
-            res.status(404).send({ error: 'Product not found' });
-
-        }
-
-    })
-    .catch(error => errorHandler(error, req, res));
-}
-
-
-// PRODUCT ARCHIVE
 module.exports.archiveProduct = (req, res) => {
-
-    let updateActiveField = {
-        isActive: false
+    const updateActiveField = {
+        isActive: false,
     };
 
     return Product.findByIdAndUpdate(req.params.productId, updateActiveField)
-    .then(product => {
-        /* ACTIVITY SOLUTION START */
-        if (product) {
- 
-            if (!product.isActive) {
-                return res.status(200).send({ 
-                    message: 'Product already archived',
-                    archivedProduct: product
+        .then((product) => {
+            if (product) {
+                if (!product.isActive) {
+                    return res.status(200).send({
+                        message: 'Product already archived',
+                        archivedProduct: product,
+                    });
+                }
+
+                return res.status(200).send({
+                    success: true,
+                    message: 'Product archived successfully',
                 });
+            } else {
+                return res.status(404).send({ error: 'Product not found' });
             }
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
 
-            return res.status(200).send({ 
-                success: true, 
-                message: 'Product archived successfully'
-            });
-
-        } else {
-
-            return res.status(404).send({ error: 'Product not found' });
-        }
-        /* ACTIVITY SOLUTION END */
-    })
-    .catch(error => errorHandler(error, req, res));
-}
-
-
-// PRODUCT ACTTIVATE
 module.exports.activateProduct = (req, res) => {
-
-    let updateActiveField = {
-        isActive: true
-    }
+    const updateActiveField = {
+        isActive: true,
+    };
 
     return Product.findByIdAndUpdate(req.params.productId, updateActiveField)
-    .then(product => {
+        .then((product) => {
+            if (product) {
+                if (product.isActive) {
+                    return res.status(200).send({
+                        message: 'Product already active',
+                        activateProduct: product,
+                    });
+                }
 
-        if (product) {
-
-            if (product.isActive) {
-                return res.status(200).send({ 
-                    message: 'Product already active', 
-                    activateProduct: product
+                return res.status(200).send({
+                    success: true,
+                    message: 'Product activated successfully',
                 });
+            } else {
+                return res.status(404).send({ message: 'Product not found' });
             }
-
-            return res.status(200).send({
-                success: true,
-                message: 'Product activated successfully'
-            });
-
-        } else {
-
-            return res.status(404).send({ message: 'Product not found' });
-        }
-        /* ACTIVITY SOLUTION END */
-    })
-    .catch(error => errorHandler(error, req, res));
-}
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
