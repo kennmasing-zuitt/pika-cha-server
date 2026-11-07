@@ -8,4 +8,6 @@ router.get('/get-cart', verify, verifyNonAdmin, cartController.getUserCart);
 
 router.post('/add-to-cart', verify, verifyNonAdmin, cartController.addToCart);
 
+router.patch('/update-cart-quantity', verify, verifyNonAdmin, cartController.updateCartQuantity);
+
 module.exports = router;
