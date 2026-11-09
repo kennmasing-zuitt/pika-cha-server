@@ -12,6 +12,8 @@ router.get('/active', productController.getActiveProducts);
 
 router.post('/search-by-name', productController.searchProductsByName);
 
+router.post('/search-by-price', productController.searchProductsByPrice);
+
 router.get('/:productId', productController.getProduct);
 
 router.patch('/:productId/activate', verify, verifyAdmin, productController.activateProduct);
