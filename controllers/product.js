@@ -1,27 +1,11 @@
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
-
-const validateProductFields = (body, isPartial) => {
-    const { name, description, price } = body ?? {};
-
-    if (!(isPartial && name === undefined) && (typeof name !== 'string' || name.trim() === '')) {
-        return 'Name must be a non-empty string';
-    }
-
-    if (
-        !(isPartial && description === undefined) &&
-        (typeof description !== 'string' || description.trim() === '')
-    ) {
-        return 'Description must be a non-empty string';
-    }
-
-    if (!(isPartial && price === undefined) && (typeof price !== 'number' || price < 0)) {
-        return 'Price must be a non-negative number';
-    }
-
-    return null;
-};
+const {
+    isNonEmptyString,
+    isNonNegativeNumber,
+    validateProductFields,
+} = require('../utils/validators');
 
 module.exports.getProduct = (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.productId)) {
@@ -156,7 +140,7 @@ module.exports.activateProduct = (req, res) => {
 module.exports.searchProductsByName = (req, res) => {
     const { name } = req.body ?? {};
 
-    if (typeof name !== 'string' || name.trim() === '') {
+    if (!isNonEmptyString(name)) {
         return res.status(400).send({ error: 'Product name is required' });
     }
 
@@ -170,12 +154,7 @@ module.exports.searchProductsByName = (req, res) => {
 module.exports.searchProductsByPrice = (req, res) => {
     const { minPrice, maxPrice } = req.body ?? {};
 
-    if (
-        typeof minPrice !== 'number' ||
-        typeof maxPrice !== 'number' ||
-        minPrice < 0 ||
-        maxPrice < 0
-    ) {
+    if (!isNonNegativeNumber(minPrice) || !isNonNegativeNumber(maxPrice)) {
         return res
             .status(400)
             .send({ error: 'minPrice and maxPrice must be non-negative numbers' });
