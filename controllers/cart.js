@@ -60,9 +60,7 @@ module.exports.addToCart = (req, res) => {
         .catch((error) => errorHandler(error, req, res));
 };
 
-
 module.exports.updateCartQuantity = (req, res) => {
-
     const { productId, newQuantity } = req.body ?? {};
 
     if (!mongoose.isObjectIdOrHexString(productId)) {
@@ -74,48 +72,40 @@ module.exports.updateCartQuantity = (req, res) => {
     }
 
     return Cart.findOne({ userId: req.user.id })
-        .then(cart => {
-
+        .then((cart) => {
             if (!cart) {
                 return res.status(404).send({
-                    message: "Cart not found."
+                    message: 'Cart not found.',
                 });
             }
 
-            const cartItem = cart.cartItems.find(item =>
-                item.productId.toString() === productId
-            );
+            const cartItem = cart.cartItems.find((item) => item.productId.toString() === productId);
 
             if (!cartItem) {
                 return res.status(404).send({
-                    message: "Item not found in cart."
+                    message: 'Item not found in cart',
                 });
             }
 
-            return Product.findById(productId)
-                .then(product => {
+            return Product.findById(productId).then((product) => {
+                if (!product) {
+                    return res.status(404).send({
+                        message: 'Product not found.',
+                    });
+                }
 
-                    if (!product) {
-                        return res.status(404).send({
-                            message: "Product not found."
-                        });
-                    }
+                cartItem.quantity = newQuantity;
+                cartItem.subtotal = newQuantity * product.price;
 
-                    cartItem.quantity = newQuantity;
-                    cartItem.subtotal = newQuantity * product.price;
+                cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
 
-                    cart.totalPrice = cart.cartItems.reduce(
-                        (total, item) => total + item.subtotal, 0
-                    );
-
-                    return cart.save()
-                        .then(updatedCart => {
-                            return res.status(200).send({
-                                message: "Item quantity updated successfully.",
-                                updatedCart: updatedCart
-                            });
-                        });
+                return cart.save().then((updatedCart) => {
+                    return res.status(200).send({
+                        message: 'Item quantity updated successfully',
+                        updatedCart: updatedCart,
+                    });
                 });
+            });
         })
-        .catch(error => errorHandler(error, req, res));
+        .catch((error) => errorHandler(error, req, res));
 };
