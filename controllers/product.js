@@ -2,6 +2,27 @@ const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
 
+const validateProductFields = (body, isPartial) => {
+    const { name, description, price } = body ?? {};
+
+    if (!(isPartial && name === undefined) && (typeof name !== 'string' || name.trim() === '')) {
+        return 'Name must be a non-empty string';
+    }
+
+    if (
+        !(isPartial && description === undefined) &&
+        (typeof description !== 'string' || description.trim() === '')
+    ) {
+        return 'Description must be a non-empty string';
+    }
+
+    if (!(isPartial && price === undefined) && (typeof price !== 'number' || price < 0)) {
+        return 'Price must be a non-negative number';
+    }
+
+    return null;
+};
+
 module.exports.getProduct = (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.productId)) {
         return res.status(400).send({ error: 'Invalid product ID' });
@@ -31,6 +52,12 @@ module.exports.getAllProducts = (req, res) => {
 };
 
 module.exports.createProduct = (req, res) => {
+    const validationError = validateProductFields(req.body, false);
+
+    if (validationError) {
+        return res.status(400).send({ error: validationError });
+    }
+
     const newProduct = new Product({
         name: req.body?.name,
         description: req.body?.description,
@@ -44,19 +71,32 @@ module.exports.createProduct = (req, res) => {
 };
 
 module.exports.updateProduct = (req, res) => {
-    const updatedProduct = {
-        name: req.body.name,
-        description: req.body.description,
-        price: req.body.price,
-    };
+    if (!mongoose.isObjectIdOrHexString(req.params.productId)) {
+        return res.status(400).send({ error: 'Invalid product ID' });
+    }
 
-    return Product.findByIdAndUpdate(req.params.productID, updatedProduct)
+    const validationError = validateProductFields(req.body, true);
+
+    if (validationError) {
+        return res.status(400).send({ error: validationError });
+    }
+
+    return Product.findById(req.params.productId)
         .then((product) => {
-            if (product) {
-                res.status(200).send({ success: true, message: 'Product updated successfully' });
-            } else {
-                res.status(404).send({ error: 'Product not found' });
+            if (!product) {
+                return res.status(404).send({ error: 'Product not found' });
             }
+
+            if (req.body?.name !== undefined) product.name = req.body.name;
+            if (req.body?.description !== undefined) product.description = req.body.description;
+            if (req.body?.price !== undefined) product.price = req.body.price;
+
+            return product.save().then(() =>
+                res.status(200).send({
+                    success: true,
+                    message: 'Product updated successfully',
+                }),
+            );
         })
         .catch((error) => errorHandler(error, req, res));
 };

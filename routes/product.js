@@ -18,6 +18,6 @@ router.patch('/:productId/activate', verify, verifyAdmin, productController.acti
 
 router.patch('/:productId/archive', verify, verifyAdmin, productController.archiveProduct);
 
-router.patch('/:productId/update', verify, verifyAdmin, productController.activateProduct);
+router.patch('/:productId/update', verify, verifyAdmin, productController.updateProduct);
 
 module.exports = router;
