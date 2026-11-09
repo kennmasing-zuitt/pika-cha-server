@@ -173,7 +173,7 @@ module.exports.clearCart = (req, res) => {
             cart.totalPrice = 0;
 
             return cart.save().then((savedCart) =>
-                res.status(201).send({
+                res.status(200).send({
                     message: 'Cart cleared successfully',
                     cart: savedCart,
                 }),
