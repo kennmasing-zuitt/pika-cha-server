@@ -10,12 +10,14 @@ router.get('/all', verify, verifyAdmin, productController.getAllProducts);
 
 router.get('/active', productController.getActiveProducts);
 
+router.post('/search-by-name', productController.searchProductsByName);
+
 router.get('/:productId', productController.getProduct);
 
 router.patch('/:productId/activate', verify, verifyAdmin, productController.activateProduct);
 
 router.patch('/:productId/archive', verify, verifyAdmin, productController.archiveProduct);
 
-router.patch('/:productId/update', verify, verifyAdmin, productController.activateProduct);
+router.patch('/:productId/update', verify, verifyAdmin, productController.updateProduct);
 
 module.exports = router;
