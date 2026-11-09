@@ -2,6 +2,7 @@ const Cart = require('../models/Cart');
 const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
 const Product = require('../models/Product');
+const { isNonNegativeNumber, isPositiveInteger } = require('../utils/validators');
 
 module.exports.getUserCart = (req, res) => {
     return Cart.findOne({ userId: req.user.id })
@@ -22,11 +23,11 @@ module.exports.addToCart = (req, res) => {
         return res.status(400).send({ error: 'Invalid product ID' });
     }
 
-    if (!Number.isInteger(quantity) || quantity < 1) {
+    if (!isPositiveInteger(quantity)) {
         return res.status(400).send({ error: 'Quantity must be a positive integer' });
     }
 
-    if (typeof subtotal !== 'number' || subtotal < 0) {
+    if (!isNonNegativeNumber(subtotal)) {
         return res.status(400).send({ error: 'Subtotal must be a non-negative number' });
     }
 
@@ -67,7 +68,7 @@ module.exports.updateCartQuantity = (req, res) => {
         return res.status(400).send({ error: 'Invalid product ID' });
     }
 
-    if (!Number.isInteger(newQuantity) || newQuantity < 1) {
+    if (!isPositiveInteger(newQuantity)) {
         return res.status(400).send({ error: 'Quantity must be a positive integer' });
     }
 
