@@ -112,3 +112,17 @@ module.exports.activateProduct = (req, res) => {
         })
         .catch((error) => errorHandler(error, req, res));
 };
+
+module.exports.searchProductsByName = (req, res) => {
+    const { name } = req.body ?? {};
+
+    if (typeof name !== 'string' || name.trim() === '') {
+        return res.status(400).send({ error: 'Product name is required' });
+    }
+
+    const pattern = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    return Product.find({ name: { $regex: pattern, $options: 'i' } })
+        .then((products) => res.status(200).send(products))
+        .catch((error) => errorHandler(error, req, res));
+};
