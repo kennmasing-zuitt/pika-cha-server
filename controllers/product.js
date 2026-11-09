@@ -166,3 +166,26 @@ module.exports.searchProductsByName = (req, res) => {
         .then((products) => res.status(200).send(products))
         .catch((error) => errorHandler(error, req, res));
 };
+
+module.exports.searchProductsByPrice = (req, res) => {
+    const { minPrice, maxPrice } = req.body ?? {};
+
+    if (
+        typeof minPrice !== 'number' ||
+        typeof maxPrice !== 'number' ||
+        minPrice < 0 ||
+        maxPrice < 0
+    ) {
+        return res
+            .status(400)
+            .send({ error: 'minPrice and maxPrice must be non-negative numbers' });
+    }
+
+    if (minPrice > maxPrice) {
+        return res.status(400).send({ error: 'minPrice must not be greater than maxPrice' });
+    }
+
+    return Product.find({ price: { $gte: minPrice, $lte: maxPrice } })
+        .then((products) => res.status(200).send(products))
+        .catch((error) => errorHandler(error, req, res));
+};
