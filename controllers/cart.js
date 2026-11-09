@@ -1,6 +1,7 @@
 const Cart = require('../models/Cart');
 const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
+const Product = require('../models/Product');
 
 module.exports.getUserCart = (req, res) => {
     return Cart.findOne({ userId: req.user.id })
@@ -55,6 +56,56 @@ module.exports.addToCart = (req, res) => {
                     cart: savedCart,
                 }),
             );
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
+
+module.exports.updateCartQuantity = (req, res) => {
+    const { productId, newQuantity } = req.body ?? {};
+
+    if (!mongoose.isObjectIdOrHexString(productId)) {
+        return res.status(400).send({ error: 'Invalid product ID' });
+    }
+
+    if (!Number.isInteger(newQuantity) || newQuantity < 1) {
+        return res.status(400).send({ error: 'Quantity must be a positive integer' });
+    }
+
+    return Cart.findOne({ userId: req.user.id })
+        .then((cart) => {
+            if (!cart) {
+                return res.status(404).send({
+                    message: 'Cart not found.',
+                });
+            }
+
+            const cartItem = cart.cartItems.find((item) => item.productId.toString() === productId);
+
+            if (!cartItem) {
+                return res.status(404).send({
+                    message: 'Item not found in cart',
+                });
+            }
+
+            return Product.findById(productId).then((product) => {
+                if (!product) {
+                    return res.status(404).send({
+                        message: 'Product not found.',
+                    });
+                }
+
+                cartItem.quantity = newQuantity;
+                cartItem.subtotal = newQuantity * product.price;
+
+                cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
+
+                return cart.save().then((updatedCart) => {
+                    return res.status(200).send({
+                        message: 'Item quantity updated successfully',
+                        updatedCart: updatedCart,
+                    });
+                });
+            });
         })
         .catch((error) => errorHandler(error, req, res));
 };
