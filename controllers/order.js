@@ -35,7 +35,7 @@ module.exports.createOrder = (req, res) => {
 
 module.exports.getAllOrders = (req, res) => {
     return Order.find({})
-        .then((orders) => res.status(200).send(orders))
+        .then((orders) => res.status(200).send({ orders }))
         .catch((error) => errorHandler(error, req, res));
 };
 
