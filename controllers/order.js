@@ -6,29 +6,28 @@ const Cart = require('../models/Cart');
 module.exports.createOrder = (req, res) => {
     return Cart.findOne({ userId: req.user.id })
         .then((cart) => {
-
             if (!cart) {
                 return res.status(404).send({
-                    message: "Cart not found."
+                    message: 'Cart not found.',
                 });
             }
 
             if (cart.cartItems.length === 0) {
                 return res.status(404).send({
-                    message: "No Items to Checkout."
+                    message: 'No Items to Checkout.',
                 });
             }
 
             const order = new Order({
                 userId: req.user.id,
                 productsOrdered: cart.cartItems,
-                totalPrice: cart.totalPrice
+                totalPrice: cart.totalPrice,
             });
 
-            return order.save().then((newOrder) =>
+            return order.save().then(() =>
                 res.status(201).send({
-                    message: 'Ordered Successfully'
-                })
+                    message: 'Ordered Successfully',
+                }),
             );
         })
         .catch((error) => errorHandler(error, req, res));
@@ -38,7 +37,7 @@ module.exports.getAllOrders = (req, res) => {
     return Order.find({})
         .then((orders) => res.status(200).send(orders))
         .catch((error) => errorHandler(error, req, res));
-}
+};
 
 module.exports.getUserOrders = (req, res) => {
     return Order.find({ userId: req.user.id })
