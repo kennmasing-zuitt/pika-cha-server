@@ -1,4 +1,5 @@
 const Order = require('../models/Order');
+<<<<<<< HEAD
 const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
 const Cart = require('../models/Cart');
@@ -41,3 +42,18 @@ module.exports.getAllOrders = (req, res) => {
         .then((orders) => res.status(200).send(orders))
         .catch((error) => errorHandler(error, req, res));
 }
+=======
+const { errorHandler } = require('../auth');
+
+module.exports.getUserOrders = (req, res) => {
+    return Order.find({ userId: req.user.id })
+        .then((orders) => {
+            if (orders.length === 0) {
+                return res.status(404).send({ message: 'No orders found' });
+            }
+
+            return res.status(200).send({ orders });
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
+>>>>>>> master
