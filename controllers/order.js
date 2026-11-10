@@ -1,9 +1,8 @@
 const Order = require('../models/Order');
-const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
+
 const Cart = require('../models/Cart');
 
-// Create Order
 module.exports.createOrder = (req, res) => {
     return Cart.findOne({ userId: req.user.id })
         .then((cart) => {
@@ -35,9 +34,20 @@ module.exports.createOrder = (req, res) => {
         .catch((error) => errorHandler(error, req, res));
 };
 
-// Create Order as Admin
 module.exports.getAllOrders = (req, res) => {
     return Order.find({})
         .then((orders) => res.status(200).send(orders))
         .catch((error) => errorHandler(error, req, res));
 }
+
+module.exports.getUserOrders = (req, res) => {
+    return Order.find({ userId: req.user.id })
+        .then((orders) => {
+            if (orders.length === 0) {
+                return res.status(404).send({ message: 'No orders found' });
+            }
+
+            return res.status(200).send({ orders });
+        })
+        .catch((error) => errorHandler(error, req, res));
+};

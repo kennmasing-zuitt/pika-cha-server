@@ -110,3 +110,74 @@ module.exports.updateCartQuantity = (req, res) => {
         })
         .catch((error) => errorHandler(error, req, res));
 };
+
+module.exports.removeFromCart = (req, res) => {
+    const { productId } = req.params;
+
+    if (!mongoose.isObjectIdOrHexString(productId)) {
+        return res.status(400).send({ error: 'Invalid product ID' });
+    }
+
+    return Cart.findOne({ userId: req.user.id })
+        .then((cart) => {
+            if (!cart) {
+                return res.status(404).send({
+                    message: 'Cart not found',
+                });
+            }
+
+            const itemIndex = cart.cartItems.findIndex(
+                (cartItem) => cartItem.productId.toString() === productId,
+            );
+
+            if (itemIndex === -1) {
+                return res.status(404).send({
+                    message: 'Item not found in cart',
+                });
+            }
+
+            cart.cartItems.splice(itemIndex, 1);
+
+            cart.totalPrice = cart.cartItems.reduce(
+                (total, cartItem) => total + cartItem.subtotal,
+                0,
+            );
+
+            return cart.save().then((savedCart) =>
+                res.status(200).send({
+                    message: 'Item removed from cart successfully',
+                    updatedCart: savedCart,
+                }),
+            );
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
+
+module.exports.clearCart = (req, res) => {
+    return Cart.findOne({ userId: req.user.id })
+        .then((cart) => {
+            if (!cart) {
+                return res.status(404).send({
+                    message: 'Cart not found.',
+                });
+            }
+
+            if (cart.cartItems.length === 0) {
+                return res.status(404).send({
+                    message: 'No items in cart.',
+                });
+            }
+
+            cart.cartItems = [];
+
+            cart.totalPrice = 0;
+
+            return cart.save().then((savedCart) =>
+                res.status(200).send({
+                    message: 'Cart cleared successfully',
+                    cart: savedCart,
+                }),
+            );
+        })
+        .catch((error) => errorHandler(error, req, res));
+};
