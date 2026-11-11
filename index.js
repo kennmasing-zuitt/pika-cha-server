@@ -50,8 +50,8 @@ app.use('/products', productRoutes);
 app.use('/cart', cartRoutes);
 app.use('/orders', orderRoutes);
 
-app.use((req, res) => {
-    res.status(404).send({ message: 'Route not found' });
+app.use((_req, res) => {
+    res.status(404).send({ message: 'Page not found' });
 });
 
 app.use(errorHandler);
