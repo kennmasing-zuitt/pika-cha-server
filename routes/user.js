@@ -46,16 +46,20 @@ router.get('/success', isLoggedIn, (req, res) => {
     res.send(`Welcome ${req.user.displayName}`);
 });
 
-router.get('/logout', (req, res) => {
-    req.session.destroy((err) => {
+router.get('/logout', (req, res, next) => {
+    req.logout((err) => {
         if (err) {
-            console.log('Error while destroying session: ', err);
-        } else {
-            req.logout(() => {
-                console.log('You are logged out');
-                res.redirect('/');
-            });
+            return next(err);
         }
+
+        req.session.destroy((err) => {
+            if (err) {
+                return next(err);
+            }
+
+            res.clearCookie('connect.sid');
+            return res.status(200).send({ message: 'Logged out successfully' });
+        });
     });
 });
 

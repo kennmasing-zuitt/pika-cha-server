@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const { errorHandler } = require('./auth');
 
 const exampleRoutes = require('./routes/_example');
 const userRoutes = require('./routes/user');
@@ -48,6 +49,12 @@ app.use('/users', userRoutes);
 app.use('/products', productRoutes);
 app.use('/cart', cartRoutes);
 app.use('/orders', orderRoutes);
+
+app.use((req, res) => {
+    res.status(404).send({ message: 'Route not found' });
+});
+
+app.use(errorHandler);
 
 // if (require.main === module) {
 //     app.listen(process.env.PORT || 3000, () => {
