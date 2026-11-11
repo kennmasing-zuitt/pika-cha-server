@@ -69,6 +69,14 @@ module.exports.isLoggedIn = (req, res, next) => {
     }
 };
 
+module.exports.isGoogleConfigured = (req, res, next) => {
+    if (process.env.clientID && process.env.clientSecret) {
+        next();
+    } else {
+        return res.status(503).send({ message: 'Google login is not configured' });
+    }
+};
+
 module.exports.verifyNonAdmin = (req, res, next) => {
     if (!req.user.isAdmin) {
         next();

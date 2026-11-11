@@ -8,6 +8,10 @@ const productRoutes = require('./routes/product');
 const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/order');
 
+const passport = require('passport');
+const session = require('express-session');
+require('./passport');
+
 require('dotenv').config();
 
 const app = express();
@@ -22,6 +26,17 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+app.use(
+    session({
+        secret: process.env.clientSecret || process.env.JWT_SECRET_KEY,
+        resave: false,
+        saveUninitialized: false,
+    }),
+);
+
+app.use(passport.initialize());
+app.use(passport.session());
 
 mongoose.connect(process.env.MONGODB_STRING);
 
