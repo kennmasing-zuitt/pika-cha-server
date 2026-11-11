@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const auth = require('../auth.js');
 const { errorHandler } = require('../auth');
+const { sendMail } = require('../utils/mailer');
 
 module.exports.checkEmailExists = (req, res) => {
     if (req.body.email.includes('@')) {
@@ -131,9 +132,15 @@ module.exports.updatePassword = (req, res) => {
         return User.findByIdAndUpdate(req.user.id, updatedPassword)
             .then((user) => {
                 if (user) {
-                    res.status(200).send({
-                        message: 'Password reset successfully',
-                    });
+                    return sendMail(
+                        user.email,
+                        'Your password was changed',
+                        `Hi ${user.firstName}, the password for your account was just changed. If you did not do this, please contact us right away.`,
+                    ).then(() =>
+                        res.status(200).send({
+                            message: 'Password reset successfully',
+                        }),
+                    );
                 } else {
                     res.status(404).send({
                         message: 'User not found',
