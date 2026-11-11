@@ -1,8 +1,8 @@
 {
     "name": "discussion",
     "version": "1.0.0",
-    "description": "",
-    "main": "index.js",
+    "description": "Booking System MVP requirements",
+    "main": "lambda.js",
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",
         "start": "node index.js",
@@ -16,6 +16,7 @@
     "license": "ISC",
     "type": "commonjs",
     "dependencies": {
+        "@codegenie/serverless-express": "^5.0.0",
         "bcryptjs": "^3.0.3",
         "cors": "^2.8.6",
         "dotenv": "^18.0.9",
