@@ -40,10 +40,16 @@ module.exports.registerUser = (req, res) => {
         return newUser
             .save()
             .then((result) =>
-                res.status(201).send({
-                    message: 'User registered successfully',
-                    user: result,
-                }),
+                sendMail(
+                    result.email,
+                    'Welcome to our shop',
+                    `Hi ${result.firstName}, your account has been registered successfully. You can now log in with ${result.email}.`,
+                ).then(() =>
+                    res.status(201).send({
+                        message: 'User registered successfully',
+                        user: result,
+                    }),
+                ),
             )
             .catch((error) => errorHandler(error, req, res));
     }
