@@ -29,10 +29,10 @@ router.get(
     '/google/callback',
     isGoogleConfigured,
     passport.authenticate('google', {
-        failureRedirect: '/users/failed',
+        failureRedirect: '../failed',
     }),
     function (req, res) {
-        res.redirect('/users/success');
+        res.redirect('../success');
     },
 );
 
