@@ -56,10 +56,10 @@ app.use((_req, res) => {
 
 app.use(errorHandler);
 
-// if (require.main === module) {
-//     app.listen(process.env.PORT || 3000, () => {
-//         console.log(`API is now online on port ${process.env.PORT || 3000}`);
-//     });
-// }
+if (require.main === module) {
+    app.listen(process.env.PORT || 3000, () => {
+        console.log(`API is now online on port ${process.env.PORT || 3000}`);
+    });
+}
 
 module.exports = { app, mongoose };
