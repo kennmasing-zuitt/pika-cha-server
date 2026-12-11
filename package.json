@@ -9,6 +9,7 @@
         "dev": "nodemon index.js",
         "lint": "eslint .",
         "format": "prettier --write .",
+        "format:check": "prettier --check .",
         "seed": "node seed.js"
     },
     "keywords": [],
