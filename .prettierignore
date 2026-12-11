@@ -3,6 +3,10 @@ build
 node_modules
 coverage
 package-lock.json
+CHANGELOG.md
+.release-please-manifest.json
+# Legacy API exercise metadata has pre-existing formatting debt; keep the frozen file intact.
+capstone2.json
 *.log
 .env
 .env.*

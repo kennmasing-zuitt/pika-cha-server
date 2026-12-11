@@ -1,0 +1,97 @@
+name: Release Please
+on:
+    push:
+        branches: [master]
+    workflow_dispatch:
+        inputs:
+            version:
+                description: Existing published release version without v (for example 1.0.1)
+                required: true
+                type: string
+permissions:
+    contents: read
+# Serialize all publishing paths, including manual rebuilds, to avoid tag-check races.
+concurrency:
+    group: release-please
+    cancel-in-progress: false
+jobs:
+    release-please:
+        if: github.event_name == 'push'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            pull-requests: write
+        outputs:
+            release_created: ${{ steps.release.outputs.release_created }}
+            version: ${{ steps.release.outputs.version }}
+        steps:
+            - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+              id: release
+              with:
+                  target-branch: master
+                  config-file: release-please-config.json
+                  manifest-file: .release-please-manifest.json
+    publish:
+        needs: release-please
+        if: >-
+            always() && !cancelled() &&
+            (needs.release-please.outputs.release_created == 'true' ||
+            github.event_name == 'workflow_dispatch')
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: write
+        env:
+            RELEASE_VERSION: ${{ needs.release-please.outputs.version }}
+            INPUT_VERSION: ${{ inputs.version }}
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        steps:
+            - name: Validate a published stable release and resolve image
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  VERSION="${RELEASE_VERSION:-$INPUT_VERSION}"
+                  if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+                      echo 'Version must be stable semver without v or leading zeroes' >&2
+                      exit 1
+                  fi
+                  gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" \
+                      | jq -e --arg tag "v$VERSION" '.tag_name == $tag and .draft == false and .prerelease == false' >/dev/null
+                  printf 'VERSION=%s\nIMAGE=ghcr.io/%s\n' "$VERSION" "${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  ref: v${{ env.VERSION }}
+                  persist-credentials: false
+            - name: Record release source commit
+              run: printf 'SOURCE_REVISION=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+            - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+            - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Refuse overwrite (fail closed on registry errors)
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  if out=$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1); then
+                      echo "$IMAGE:$VERSION already exists; refusing overwrite" >&2
+                      exit 1
+                  fi
+                  if ! grep -qiE 'manifest unknown|name unknown|:[[:space:]]*not found' <<<"$out"; then
+                      echo 'Registry lookup did not establish tag absence; refusing publication' >&2
+                      printf '%s\n' "$out" >&2
+                      exit 1
+                  fi
+            - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+              with:
+                  context: .
+                  platforms: linux/amd64
+                  push: true
+                  tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+                  labels: |
+                      org.opencontainers.image.source=https://github.com/${{ github.repository }}
+                      org.opencontainers.image.version=${{ env.VERSION }}
+                      org.opencontainers.image.revision=${{ env.SOURCE_REVISION }}
