@@ -1,6 +1,6 @@
 {
     "name": "discussion",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Booking System MVP requirements",
     "main": "lambda.js",
     "scripts": {
