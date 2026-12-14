@@ -1,5 +1,6 @@
 process.env.JWT_SECRET_KEY = 'test-jwt-secret-not-a-secret';
 
+const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -28,13 +29,13 @@ const clearDb = async () => {
 
 let userCount = 0;
 
-const makeUser = async ({ isAdmin = false } = {}) => {
+const makeUser = async ({ isAdmin = false, password } = {}) => {
     userCount += 1;
     const user = await User.create({
         firstName: 'Test',
         lastName: isAdmin ? 'Admin' : 'Shopper',
         email: `user${userCount}@example.com`,
-        password: 'not-a-real-hash',
+        password: password === undefined ? 'not-a-real-hash' : bcrypt.hashSync(password, 10),
         isAdmin,
         mobileNo: '09170000000',
     });

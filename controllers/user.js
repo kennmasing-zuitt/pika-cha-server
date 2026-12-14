@@ -126,35 +126,47 @@ module.exports.setUserAsAdmin = (req, res) => {
 };
 
 module.exports.updatePassword = (req, res) => {
-    if (typeof req.body?.newPassword !== 'string' || req.body.newPassword.length < 8) {
-        return res.status(400).send({
-            message: 'Password must be at least 8 characters long',
-        });
-    } else {
-        const updatedPassword = {
-            password: bcrypt.hashSync(req.body.newPassword, 10),
-        };
+    const { currentPassword, newPassword } = req.body ?? {};
 
-        return User.findByIdAndUpdate(req.user.id, updatedPassword)
-            .then((user) => {
-                if (user) {
-                    return sendMail(
+    return User.findById(req.user.id)
+        .then((user) => {
+            if (!user) {
+                return res.status(404).send({
+                    message: 'User not found',
+                });
+            }
+
+            if (
+                typeof currentPassword !== 'string' ||
+                currentPassword.length === 0 ||
+                !bcrypt.compareSync(currentPassword, user.password)
+            ) {
+                return res.status(401).send({
+                    message: 'Current password is wrong.',
+                });
+            }
+
+            if (typeof newPassword !== 'string' || newPassword.length < 8) {
+                return res.status(400).send({
+                    message: 'Password must be at least 8 characters long',
+                });
+            }
+
+            return User.updateOne({ _id: user._id }, { password: bcrypt.hashSync(newPassword, 10) })
+                .then(() =>
+                    sendMail(
                         user.email,
                         'Your password was changed',
                         `Hi ${user.firstName}, the password for your account was just changed. If you did not do this, please contact us right away.`,
-                    ).then(() =>
-                        res.status(200).send({
-                            message: 'Password reset successfully',
-                        }),
-                    );
-                } else {
-                    res.status(404).send({
-                        message: 'User not found',
-                    });
-                }
-            })
-            .catch((error) => errorHandler(error, req, res));
-    }
+                    ),
+                )
+                .then(() =>
+                    res.status(200).send({
+                        message: 'Password reset successfully',
+                    }),
+                );
+        })
+        .catch((error) => errorHandler(error, req, res));
 };
 
 module.exports.getAllUsers = (req, res) => {
