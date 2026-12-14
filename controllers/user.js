@@ -156,3 +156,10 @@ module.exports.updatePassword = (req, res) => {
             .catch((error) => errorHandler(error, req, res));
     }
 };
+
+module.exports.getAllUsers = (req, res) => {
+    return User.find({}, 'firstName lastName email isAdmin')
+        .lean()
+        .then((users) => res.status(200).send({ users }))
+        .catch((error) => errorHandler(error, req, res));
+};

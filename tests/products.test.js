@@ -171,3 +171,75 @@ describe('products: unavailableReason', () => {
         assert.equal((await request(app).patch(`/products/${product._id}/activate`)).status, 401);
     });
 });
+
+describe('products: price above 0', () => {
+    let admin;
+
+    before(startDb);
+    after(stopDb);
+    beforeEach(async () => {
+        await clearDb();
+        admin = await makeUser({ isAdmin: true });
+    });
+
+    const create = (price) =>
+        request(app)
+            .post('/products')
+            .set(bearer(admin.token))
+            .send({ name: 'Matcha A', description: 'Ceremonial', price });
+    const update = (id, body) =>
+        request(app).patch(`/products/${id}/update`).set(bearer(admin.token)).send(body);
+
+    it('P8 POST /products with price 0 answers 400 "Price must be more than 0." and creates nothing', async () => {
+        const res = await create(0);
+        assert.equal(res.status, 400);
+        assert.deepEqual(res.body, { error: 'Price must be more than 0.' });
+        assert.equal(await Product.countDocuments({}), 0);
+    });
+
+    it('P9 POST /products keeps the old 400 text for -1 and text prices; 0.01 is created', async () => {
+        for (const price of [-1, '5']) {
+            const res = await create(price);
+            assert.equal(res.status, 400);
+            assert.deepEqual(res.body, { error: 'Price must be a non-negative number' });
+        }
+        assert.equal(await Product.countDocuments({}), 0);
+
+        const ok = await create(0.01);
+        assert.equal(ok.status, 201);
+        assert.equal(ok.body.price, 0.01);
+    });
+
+    it('P10 PATCH /products/:id/update with price 0 answers 400 and saves nothing; -1 keeps its text; 9 is 200', async () => {
+        const product = await makeProduct({ price: 12.5 });
+
+        const zero = await update(product._id, { price: 0 });
+        assert.equal(zero.status, 400);
+        assert.deepEqual(zero.body, { error: 'Price must be more than 0.' });
+        assert.equal((await Product.findById(product._id)).price, 12.5);
+
+        const negative = await update(product._id, { name: 'Renamed', price: -1 });
+        assert.equal(negative.status, 400);
+        assert.deepEqual(negative.body, { error: 'Price must be a non-negative number' });
+        const unchanged = await Product.findById(product._id);
+        assert.equal(unchanged.price, 12.5);
+        assert.equal(unchanged.name, 'Matcha A');
+
+        const ok = await update(product._id, { price: 9 });
+        assert.equal(ok.status, 200);
+        assert.equal((await Product.findById(product._id)).price, 9);
+
+        const noPrice = await update(product._id, { name: 'Matcha Z' });
+        assert.equal(noPrice.status, 200);
+    });
+
+    it('P11 POST /products/search-by-price still accepts minPrice 0', async () => {
+        await makeProduct({ price: 5 });
+
+        const res = await request(app)
+            .post('/products/search-by-price')
+            .send({ minPrice: 0, maxPrice: 10 });
+        assert.equal(res.status, 200);
+        assert.equal(res.body.length, 1);
+    });
+});
