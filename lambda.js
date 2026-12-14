@@ -1,4 +1,6 @@
 const serverlessExpress = require('@codegenie/serverless-express');
-const app = require('./index.js');
+const server = require('./index.js');
 
-exports.handler = serverlessExpress(app);
+server.mongoose.connect(process.env.MONGODB_STRING);
+
+exports.handler = serverlessExpress(server);

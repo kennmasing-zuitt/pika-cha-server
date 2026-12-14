@@ -23,7 +23,7 @@ jobs:
             - run: npm ci --ignore-scripts --no-audit --no-fund
             - run: npm run lint
             - run: npm run format:check
-            # npm test is the upstream placeholder, not a test suite.
+            - run: npm test
     container:
         runs-on: ubuntu-24.04
         timeout-minutes: 15
