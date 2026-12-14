@@ -17,6 +17,11 @@ const productSchema = new mongoose.Schema({
         type: Boolean,
         default: true,
     },
+    unavailableReason: {
+        type: String,
+        enum: ['out_of_stock', 'discontinued', null],
+        default: null,
+    },
     createdOn: {
         type: Date,
         default: Date.now,

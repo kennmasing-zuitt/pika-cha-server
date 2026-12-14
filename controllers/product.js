@@ -6,6 +6,7 @@ const {
     isNonNegativeNumber,
     validateProductFields,
 } = require('../utils/validators');
+const { isUnavailableReason } = require('../utils/purchase');
 
 module.exports.getProduct = (req, res) => {
     if (!mongoose.isObjectIdOrHexString(req.params.productId)) {
@@ -86,11 +87,20 @@ module.exports.updateProduct = (req, res) => {
 };
 
 module.exports.archiveProduct = (req, res) => {
+    const { reason } = req.body ?? {};
+
+    if (!isUnavailableReason(reason)) {
+        return res.status(400).send({ error: 'Reason must be out_of_stock or discontinued' });
+    }
+
     const updateActiveField = {
         isActive: false,
+        unavailableReason: reason ?? null,
     };
 
-    return Product.findByIdAndUpdate(req.params.productId, updateActiveField)
+    return Product.findByIdAndUpdate(req.params.productId, updateActiveField, {
+        runValidators: true,
+    })
         .then((product) => {
             if (product) {
                 if (!product.isActive) {
@@ -114,6 +124,7 @@ module.exports.archiveProduct = (req, res) => {
 module.exports.activateProduct = (req, res) => {
     const updateActiveField = {
         isActive: true,
+        unavailableReason: null,
     };
 
     return Product.findByIdAndUpdate(req.params.productId, updateActiveField)

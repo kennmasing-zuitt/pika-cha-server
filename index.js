@@ -39,8 +39,6 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
-mongoose.connect(process.env.MONGODB_STRING);
-
 mongoose.connection.on('error', console.error.bind(console, 'connection error'));
 mongoose.connection.once('open', () => console.log('Now connected to MongoDB Atlas'));
 
@@ -57,6 +55,8 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 if (require.main === module) {
+    mongoose.connect(process.env.MONGODB_STRING);
+
     app.listen(process.env.PORT || 3000, () => {
         console.log(`API is now online on port ${process.env.PORT || 3000}`);
     });

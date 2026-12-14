@@ -3,6 +3,9 @@ const mongoose = require('mongoose');
 const { errorHandler } = require('../auth');
 const Product = require('../models/Product');
 const { isNonNegativeNumber, isPositiveInteger } = require('../utils/validators');
+const { MAX_PER_PRODUCT, isPurchasable } = require('../utils/purchase');
+
+const LIMIT_MESSAGE = `Limited supply: max ${MAX_PER_PRODUCT}`;
 
 module.exports.getUserCart = (req, res) => {
     return Cart.findOne({ userId: req.user.id })
@@ -31,32 +34,44 @@ module.exports.addToCart = (req, res) => {
         return res.status(400).send({ error: 'Subtotal must be a non-negative number' });
     }
 
-    return Cart.findOne({ userId: req.user.id })
-        .then((cart) => {
-            if (!cart) {
-                cart = new Cart({ userId: req.user.id, cartItems: [], totalPrice: 0 });
+    return Product.findById(productId)
+        .then((product) => {
+            if (!isPurchasable(product)) {
+                return res.status(400).send({ message: 'Product is not available' });
             }
 
-            const item = cart.cartItems.find((cartItem) => cartItem.productId.equals(productId));
+            return Cart.findOne({ userId: req.user.id }).then((cart) => {
+                if (!cart) {
+                    cart = new Cart({ userId: req.user.id, cartItems: [], totalPrice: 0 });
+                }
 
-            if (item) {
-                item.quantity += quantity;
-                item.subtotal += subtotal;
-            } else {
-                cart.cartItems.push({ productId, quantity, subtotal });
-            }
+                const item = cart.cartItems.find((cartItem) =>
+                    cartItem.productId.equals(productId),
+                );
 
-            cart.totalPrice = cart.cartItems.reduce(
-                (total, cartItem) => total + cartItem.subtotal,
-                0,
-            );
+                if ((item?.quantity ?? 0) + quantity > MAX_PER_PRODUCT) {
+                    return res.status(400).send({ message: LIMIT_MESSAGE });
+                }
 
-            return cart.save().then((savedCart) =>
-                res.status(201).send({
-                    message: 'Item added to cart successfully',
-                    cart: savedCart,
-                }),
-            );
+                if (item) {
+                    item.quantity += quantity;
+                    item.subtotal += subtotal;
+                } else {
+                    cart.cartItems.push({ productId, quantity, subtotal });
+                }
+
+                cart.totalPrice = cart.cartItems.reduce(
+                    (total, cartItem) => total + cartItem.subtotal,
+                    0,
+                );
+
+                return cart.save().then((savedCart) =>
+                    res.status(201).send({
+                        message: 'Item added to cart successfully',
+                        cart: savedCart,
+                    }),
+                );
+            });
         })
         .catch((error) => errorHandler(error, req, res));
 };
@@ -70,6 +85,10 @@ module.exports.updateCartQuantity = (req, res) => {
 
     if (!isPositiveInteger(newQuantity)) {
         return res.status(400).send({ error: 'Quantity must be a positive integer' });
+    }
+
+    if (newQuantity > MAX_PER_PRODUCT) {
+        return res.status(400).send({ message: LIMIT_MESSAGE });
     }
 
     return Cart.findOne({ userId: req.user.id })
