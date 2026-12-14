@@ -3,6 +3,7 @@ const { errorHandler } = require('../auth');
 
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const User = require('../models/User');
 const { isPurchasable } = require('../utils/purchase');
 
 module.exports.createOrder = (req, res) => {
@@ -51,7 +52,33 @@ module.exports.createOrder = (req, res) => {
 
 module.exports.getAllOrders = (req, res) => {
     return Order.find({})
-        .then((orders) => res.status(200).send({ orders }))
+        .lean()
+        .then((orders) => {
+            const userIds = [...new Set(orders.map((order) => String(order.userId)))];
+
+            return User.find({ _id: { $in: userIds } }, 'email firstName lastName')
+                .lean()
+                .then((users) => {
+                    const byId = new Map(users.map((user) => [String(user._id), user]));
+
+                    return res.status(200).send({
+                        orders: orders.map((order) => {
+                            const user = byId.get(String(order.userId));
+
+                            return {
+                                ...order,
+                                user: user
+                                    ? {
+                                          email: user.email,
+                                          firstName: user.firstName,
+                                          lastName: user.lastName,
+                                      }
+                                    : null,
+                            };
+                        }),
+                    });
+                });
+        })
         .catch((error) => errorHandler(error, req, res));
 };
 

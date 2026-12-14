@@ -10,6 +10,8 @@ router.post('/login', userController.loginUser);
 
 router.get('/details', verify, userController.getProfile);
 
+router.get('/all', verify, verifyAdmin, userController.getAllUsers);
+
 router.post('/check-email', userController.checkEmailExists);
 
 router.patch('/:id/set-as-admin', verify, verifyAdmin, userController.setUserAsAdmin);
